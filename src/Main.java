@@ -29,11 +29,14 @@ public final class Main extends Activity {
     volatile String snapshot="{}";
     String version,status="Ready offline",update="",downloading="",playing="";
     boolean checking,opening,leaving,paused,closingDialog;
+    SelfUpdate candidate;
+    Intent approval;
+    boolean preparing,installing,requested,ready;
     long lastCheck;
     final Runnable background=new Runnable(){
         public void run(){
             if(isDestroyed()||isFinishing())return;
-            if(!paused&&game==null&&p.getBoolean("auto",true)&&SystemClock.elapsedRealtime()-lastCheck>295000)check();
+            if(!paused&&game==null&&autoCheck()&&SystemClock.elapsedRealtime()-lastCheck>295000)check(false);
             clock.postDelayed(this,30000);
         }
     };
@@ -51,8 +54,7 @@ public final class Main extends Activity {
             lib=new Library(this);
             p=lib.prefs;
             version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
-            update=p.getString("update","");
-            if(!update.matches("[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}")||Library.compare(update,version)<=0)update="";
+            SelfUpdate.active=new java.lang.ref.WeakReference<>(this);
             frame=new FrameLayout(this);
             frame.setBackgroundColor(NAVY);
             setContentView(frame);
@@ -90,7 +92,7 @@ public final class Main extends Activity {
             home.loadUrl(HOST+"home.html");
             if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,()->handleBack());
-            if(p.getBoolean("auto",true))check();
+            if(autoCheck())check(false);
             clock.postDelayed(background,30000);
         }catch(Exception e){
             new AlertDialog.Builder(this).setTitle("Dooramp ’95").setMessage("Could not open the library. Check storage and update Android System WebView.")
@@ -169,8 +171,9 @@ public final class Main extends Activity {
         try{
             JSONObject obj=new JSONObject().put("versions",lib.list())
               .put("selected",p.getString("selected",Library.STABLE)).put("appVersion",version)
-              .put("update",update).put("status",status).put("checking",checking).put("downloading",downloading);
-            for(String key:new String[]{"auto","dev","shared"})obj.put(key,p.getBoolean(key,true));
+              .put("update",update).put("status",status).put("checking",checking||preparing||installing)
+              .put("updating",installing||preparing).put("installing",installing).put("downloading",downloading);
+            for(String key:new String[]{"auto","appAuto","dev","shared"})obj.put(key,p.getBoolean(key,true));
             snapshot=obj.toString();
             if(home!=null)home.evaluateJavascript("window.refresh && window.refresh()",null);
         }catch(Exception e){toast("Could not read game list.");}
@@ -181,6 +184,7 @@ public final class Main extends Activity {
           .setPositiveButton(accept,(d,i)->run.run()).show();
     }
     void act(String action,String id){
+        if(installing)return;
         JSONObject b=lib.get(id);
         switch(action){
         case "select":case "play":
@@ -190,7 +194,7 @@ public final class Main extends Activity {
             if(action.equals("play"))play(b);
             break;
         case "install":
-            if(b==null||checking||!downloading.isEmpty())return;
+            if(b==null||preparing||checking||!downloading.isEmpty())return;
             downloading=id;
             status="Saving "+id+" for offline play…";
             refresh();
@@ -212,10 +216,10 @@ public final class Main extends Activity {
                 try{lib.remove(b);status=id+" removed.";refresh();}catch(Exception e){toast("Could not remove game.");}
             });
             break;
-        case "dev":case "shared":case "auto":
+        case "dev":case "shared":case "auto":case "appAuto":
             p.edit().putBoolean(action,"true".equals(id)).apply();
             refresh();
-            if(action.equals("auto")&&id.equals("true"))check();
+            if((action.equals("auto")||action.equals("appAuto"))&&id.equals("true"))check(false);
             break;
         case "reset":
             confirm("Reset game settings?","Each build will start with default game controls and options next time. Your season saves will stay intact.","Reset",()->{
@@ -223,32 +227,102 @@ public final class Main extends Activity {
                 toast("Game settings reset.");
             });
             break;
-        case "check":check();break;
-        case "update":
-            if(!update.isEmpty()){
-                try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(Library.RELEASES+update)));}
-                catch(ActivityNotFoundException e){toast("Open the launcher releases on GitHub in a browser.");}
-            }
-            break;
+        case "check":check(true);break;
+        case "update":prepareUpdate(true);break;
         }
     }
-    void check(){
-        if(checking||!downloading.isEmpty()||isDestroyed())return;
+    boolean autoCheck(){return p.getBoolean("auto",true)||p.getBoolean("appAuto",true);}
+    void check(boolean manual){
+        if(checking||preparing||installing||!downloading.isEmpty()||isDestroyed())return;
         checking=true;lastCheck=SystemClock.elapsedRealtime();
         status="Checking GitHub…";refresh();
+        boolean games=manual||p.getBoolean("auto",true);
+        boolean apps=manual||p.getBoolean("appAuto",true);
         tasks.execute(()->{
-            String msg,next=update;
-            try{msg=lib.sync();}
-            catch(Exception e){msg="Could not check games. Installed builds work offline.";}
-            try{next=lib.apkUpdate(version);if(!next.isEmpty())msg+=" Launcher update available.";}
-            catch(Exception e){msg+=" Public APK check unavailable.";}
-            final String text=msg,result=next;
+            String msg="";
+            SelfUpdate next=null;
+            if(games)try{msg=lib.sync()+" ";}
+            catch(Exception e){msg="Could not check games. Installed builds work offline. ";}
+            if(apps)try{
+                next=SelfUpdate.latest(version);
+                msg+=next==null?"Launcher is up to date.":"Launcher "+next.version+" available.";
+            }catch(Exception e){msg+="Launcher check unavailable.";}
+            final String text=msg.trim();
+            final SelfUpdate result=next;
             runOnUiThread(()->{
-                if(isDestroyed())return;
-                update=result;p.edit().putString("update",update).apply();
-                checking=false;status=text;refresh();
+                if(isDestroyed()||isFinishing())return;
+                checking=false;status=text;
+                if(result!=null){
+                    candidate=result;
+                    update=result.version;
+                    if(p.getBoolean("appAuto",true)&&!update.equals(p.getString("offered","")))prepareUpdate(false);
+                }
+                refresh();
             });
         });
+    }
+    void prepareUpdate(boolean manual){
+        if(candidate==null||preparing||installing||checking)return;
+        SelfUpdate target=candidate;
+        preparing=true;
+        requested=manual;
+        status="Downloading launcher "+target.version+"…";refresh();
+        tasks.execute(()->{
+            try{
+                target.prepare(this);
+                runOnUiThread(()->{
+                    if(isDestroyed()||isFinishing())return;
+                    preparing=false;
+                    ready=requested||p.getBoolean("appAuto",true);
+                    status="Launcher "+target.version+" is ready to install.";refresh();
+                    continueUpdate();
+                });
+            }catch(Exception e){runOnUiThread(()->updateFailed("Could not download or verify the launcher. Retry in Settings."));}
+        });
+    }
+    void updateFailed(String message){
+        ready=false;preparing=false;installing=false;approval=null;
+        if(isDestroyed()||isFinishing())return;
+        status=message;refresh();toast(message);
+    }
+    void continueUpdate(){
+        if(paused||opening||game!=null||closingDialog||isDestroyed()||isFinishing()||!downloading.isEmpty())return;
+        if(approval!=null){
+            Intent screen=approval;approval=null;
+            try{startActivity(screen);}catch(Exception e){updateFailed("Android could not open the installer.");}
+            return;
+        }
+        if(!ready||installing||candidate==null)return;
+        ready=false;
+        if(!requested&&!p.getBoolean("appAuto",true))return;
+        SelfUpdate target=candidate;
+        p.edit().putString("offered",target.version).apply();
+        if(!getPackageManager().canRequestPackageInstalls()){
+            status="Launcher update ready. Android needs your permission to install it.";refresh();
+            confirm("Update Dooramp ’95 to "+target.version+"?",
+                "The signed update is ready. Android needs permission for Dooramp to install its own updates. You can also update later in Settings.",
+                "Open settings",()->{
+                    try{startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:"+getPackageName())),718);}
+                    catch(Exception e){updateFailed("Use the APK on the Android releases page to update.");}
+                });
+            return;
+        }
+        installing=true;
+        status="Installing launcher "+target.version+"…";refresh();
+        toast("Installing Dooramp ’95 "+target.version+". Reopen the app after it updates.");
+        tasks.execute(()->{
+            try{target.install(this);}
+            catch(Exception e){runOnUiThread(()->updateFailed("Could not install the update. Retry in Settings."));}
+        });
+        clock.postDelayed(()->{if(installing&&!paused)updateFailed("Check the launcher update in Settings.");},120000);
+    }
+    @Override protected void onActivityResult(int code,int result,Intent data){
+        super.onActivityResult(code,result,data);
+        if(code!=718)return;
+        if(getPackageManager().canRequestPackageInstalls()){
+            requested=true;ready=true;continueUpdate();
+        }else updateFailed("Update postponed. You can install it later in Settings.");
     }
 
     byte[] page(JSONObject b)throws Exception{
@@ -277,7 +351,7 @@ public final class Main extends Activity {
                     if(!isDestroyed()&&!isFinishing())showGame(b,document);
                 });
             }catch(Exception e){
-                runOnUiThread(()->{opening=false;toast("Could not load this game. Restore or download it again.");});
+                runOnUiThread(()->{opening=false;toast("Could not load this game. Restore or download it again.");continueUpdate();});
             }
         });
     }
@@ -349,7 +423,7 @@ public final class Main extends Activity {
             home.requestFocus();
         }
         leaving=false;playing="";
-        refresh();
+        refresh();continueUpdate();
     }
     void handleBack(){
         if(opening||leaving||closingDialog)return;
@@ -363,7 +437,7 @@ public final class Main extends Activity {
                     store(this::finishGame);
                     clock.postDelayed(()->{if(game==active)finishGame();},1600);
                 }).create();
-            dialog.setOnDismissListener(d->{closingDialog=false;if(!leaving&&game!=null)bars(true);});
+            dialog.setOnDismissListener(d->{closingDialog=false;if(!leaving&&game!=null)bars(true);else continueUpdate();});
             dialog.show();
         }else if(home!=null)home.evaluateJavascript("window.goBack && window.goBack()",r->{
             if(!"true".equals(r))finish();
@@ -379,6 +453,7 @@ public final class Main extends Activity {
     @Override protected void onResume(){
         super.onResume();paused=false;
         if(game!=null){game.onResume();bars(true);}
+        else if(p!=null)continueUpdate();
     }
     @Override protected void onDestroy(){
         clock.removeCallbacksAndMessages(null);

@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
- package="com.bennybucketsdoo.dooramp95" android:versionCode="1" android:versionName="1.0.0">
+ package="com.bennybucketsdoo.dooramp95" android:versionCode="2" android:versionName="1.0.1">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
  <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+ <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
  <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
  <application android:label="Dooramp ’95" android:icon="@drawable/icon"
    android:allowBackup="false" android:usesCleartextTraffic="false" android:hardwareAccelerated="true"
    android:theme="@android:style/Theme.Material.NoActionBar" android:supportsRtl="false">
+   <receiver android:name=".SelfUpdate$Result" android:exported="false"/>
    <activity android:name=".Main" android:exported="true"
     android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
     android:launchMode="singleTop" android:windowSoftInputMode="adjustResize">

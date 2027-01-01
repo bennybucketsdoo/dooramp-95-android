@@ -191,10 +191,12 @@ input:checked:after{background:var(--deep);transform:translateX(20px)}
   .options label:nth-of-type(1){grid-area:2/1}
   .options label:nth-of-type(2){grid-area:3/1}
   .options label:nth-of-type(3){grid-area:2/2}
+  .options label:nth-of-type(4){grid-area:3/2}
   .options p:first-of-type{grid-area:4/1}
-  .options #status{grid-area:3/2}
+  .options #status{grid-area:4/2}
   .options #reset{grid-area:5/1}
-  .options #check{grid-area:4/2}
-  .options #update{grid-area:5/2}
-  .options #appVersion{grid-area:6/1/7/3}
+  .options #check{grid-area:5/2}
+  .options #update{grid-area:6/2}
+  .options #updateHint{grid-area:7/2}
+  .options #appVersion{grid-area:7/1}
 }

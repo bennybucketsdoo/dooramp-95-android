@@ -57,7 +57,7 @@
         $('cover').src=u.origin===location.origin?u.href:fallback
       }catch{$('cover').src=fallback}
     }
-    $('play').disabled=!selected
+    $('play').disabled=!selected||state.installing
     label('picked',selected?.id||'Choose a version')
     label('channel',selected?channel(selected):'')
     $('pick').classList.toggle('long',(selected?.id.length||0)>10)
@@ -72,20 +72,21 @@
     label('summary',lines.map(s=>s.replace(/^[•*-]\s*/,'')).join(' ')||(latest?'Open release notes for details.':'Install a game to play offline.'))
     requestAnimationFrame(fitSummary)
     $('ready').classList.toggle('offline',!!selected&&!state.downloading&&!state.update)
-    label('ready',state.downloading?'Saving '+state.downloading:state.update?'Launcher update available':selected?'Ready offline':'Choose a game')
+    label('ready',state.updating?'Updating launcher…':state.downloading?'Saving '+state.downloading:state.update?'Launcher update available':selected?'Ready offline':'Choose a game')
     label('count',state.versions.filter(v=>v.installed).length+' installed')
   }
   $('cover').onerror=()=>{
     if($('cover').getAttribute('src')!==fallback)$('cover').src=fallback
   }
   function options(){
-    for(const key of ['dev','auto','shared'])$(key).checked=!!state[key]
+    for(const key of ['dev','auto','shared','appAuto'])$(key).checked=!!state[key]
     label('status',state.status||(state.checking?'Checking for updates…':'Check GitHub for new game and launcher versions.'))
     $('check').disabled=!!(state.checking||state.downloading)
     label('check',state.downloading?'Downloading…':state.checking?'Checking…':'Check now')
     label('appVersion','Dooramp ’95 Launcher  '+state.appVersion+'   /   Android')
     $('update').hidden=!state.update
-    if(state.update)label('update','View launcher '+state.update)
+    $('update').disabled=!!(state.checking||state.downloading)
+    if(state.update)label('update',state.updating?'Updating launcher…':'Install launcher '+state.update)
   }
   function place(node,tag,content,style=''){
     const item=document.createElement(tag)
@@ -200,7 +201,7 @@
   set('notes',()=>openDetail(latest))
   set('back',window.goBack)
   for(const key of ['all','installed'])set(key,()=>openList(key))
-  for(const key of ['dev','auto','shared'])$(key).onchange=()=>command(key,$(key).checked)
+  for(const key of ['dev','auto','shared','appAuto'])$(key).onchange=()=>command(key,$(key).checked)
   for(const key of ['check','reset','update'])set(key,()=>command(key))
 
   document.addEventListener('keydown',e=>{

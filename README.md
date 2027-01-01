@@ -1,6 +1,6 @@
 # Dooramp ’95 for Android
 
-Download **Dooramp-95-Launcher.apk** from [Releases](https://github.com/bennybucketsdoo/dooramp-95-android/releases). Android 8.0 or newer with an up-to-date Android System WebView is required. Share the signed APK directly with testers who do not have repository access. No GitHub sign-in is needed to play.
+Download **Dooramp-95-Launcher.apk** from [Releases](https://github.com/bennybucketsdoo/dooramp-95-android/releases). Android 8.0 or newer with an up-to-date Android System WebView is required. You can share the [latest APK](https://github.com/bennybucketsdoo/dooramp-95-android/releases/latest/download/Dooramp-95-Launcher.apk) directly with testers. No GitHub sign-in is needed to play.
 
 ## On your phone
 
@@ -9,13 +9,15 @@ Download **Dooramp-95-Launcher.apk** from [Releases](https://github.com/bennybuc
 3. Tap **Versions** to see release notes, download a build and select it. Tap the version name above **Play** to switch among installed games. The selected game supplies the cover.
 4. Under **Settings**, choose whether to show development builds, share compatible controls and sound across versions, or download new games automatically. Saves stay on the device and are separate for each build. Uninstalling the app or clearing its data removes local progress.
 
-Version 1.0.0 includes 50 catalog entries. The original playtest, v1.0.0, v1.1.0 and v2.0.0 are packaged for immediate offline play. Other catalog entries download on demand. Older games have an on-screen gamepad. Recent builds use their own touch controls. Use the same build on all devices for online matches.
+Version 1.0.1 includes 50 catalog entries. The original playtest, v1.0.0, v1.1.0 and v2.0.0 are packaged for immediate offline play. Other catalog entries download on demand. Older games have an on-screen gamepad. Recent builds use their own touch controls. Use the same build on all devices for online matches.
 
 ## Updates
 
 The app checks the public [game repository](https://github.com/bennybucketsdoo/dooramp-95) when the launcher opens and about every five minutes while its menu is active. It downloads newly tagged standalone games, including alphas and betas, without changing the selected build. **Check now** performs a manual check. Stored games work offline. New tags need a complete game at `Play/Dooramp 95.html` or `Release/Dooramp 95.html`. New builds are checked against the tagged Git blob. Downloaded and packaged games are verified against their SHA-256 hashes before use.
 
-Private Android releases require repository access to download from GitHub. Share each new signed APK directly with testers. The optional public launcher check looks for stable `android-vX.Y.Z` releases with an APK on the existing public `dooramp-95-launcher` repository. It opens an available release in a browser. The APK contains no private GitHub credentials.
+**Auto-update launcher** is on by default. While the menu is open, the launcher checks this repository for newer stable releases tagged `android-vX.Y.Z`. It downloads the signed APK and checks its SHA-256 against GitHub's digest, the app identifier, the higher version code and its signing certificate. Android controls installation. You may be asked to grant Dooramp permission to install its own updates or confirm an update. You can decline, keep playing, and update later from **Settings**. If Android closes the app after an update, reopen Dooramp. Leave it installed to keep your device's saves.
+
+Game downloads and launcher updates have separate switches. Automatic checks run in the launcher, never during a match or while the app is closed. A download that finishes mid-game will wait to install until you exit to the menu.
 
 ## Build on Windows
 
@@ -25,7 +27,7 @@ The checked-in assets are sufficient to build. Use PowerShell 7, a JDK with Java
 ./build.ps1
 ```
 
-You can also pass `-Sdk` with an explicit SDK directory. The verified APK and its SHA-256 file are written under `dist/`. The build script uses AAPT2, javac, D8, zipalign and apksigner. For a release, increment both version fields in AndroidManifest.xml and sign with the same key. The initial build creates signing material under `%LOCALAPPDATA%\Dooramp95\AndroidSigning` outside the project. Keep the keystore and its password private. Windows protects the saved password for the current account on this computer. Preserve access to the key and password for all future updates.
+You can also pass `-Sdk` with an explicit SDK directory. The verified APK and its SHA-256 file are written under `dist/`. The build script uses AAPT2, javac, D8, zipalign and apksigner. For a release, increment both version fields in AndroidManifest.xml and sign with the same key. Create a stable GitHub Release here with a matching tag such as `android-v1.0.1` and attach `Dooramp-95-Launcher.apk` without renaming it. Check GitHub’s asset digest against the generated SHA-256 file. Keep draft test releases private. The initial build creates signing material under `%LOCALAPPDATA%\Dooramp95\AndroidSigning` outside the project. Keep the keystore and its password private. Windows protects the saved password for the current account on this computer. Preserve access to the key and password for all future updates.
 
 ## Development and testing
 

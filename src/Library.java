@@ -18,7 +18,6 @@ final class Library {
     static final String OWNER = "bennybucketsdoo/dooramp-95";
     static final String API="https://api.github.com/repos/"+OWNER;
     static final String RAW="https://raw.githubusercontent.com/"+OWNER+"/";
-    static final String RELEASES="https://github.com/"+OWNER+"-launcher/releases/tag/android-v";
     static final String GAME="Play/Dooramp 95.html", OTHER="Release/Dooramp 95.html";
     static final String STABLE="v2.0.0";
     final Context ctx;
@@ -65,7 +64,7 @@ final class Library {
         return text.toString();
     }
     private static byte[] download(String url,int limit)throws Exception{
-        if(!url.startsWith(API+"/")&&!url.startsWith(API+"-launcher/")&&!url.startsWith(RAW))throw new IOException("Unexpected source");
+        if(!url.startsWith(API+"/")&&!url.startsWith(API+"-android/")&&!url.startsWith(RAW))throw new IOException("Unexpected source");
         HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
         c.setInstanceFollowRedirects(false);
         c.setRequestProperty("User-Agent","Dooramp95-Android");
@@ -84,20 +83,6 @@ final class Library {
         String[] x=a.split("\\."),y=b.split("\\.");
         for(int i=0;i<3;i++){int d=Integer.parseInt(x[i])-Integer.parseInt(y[i]);if(d!=0)return d;}
         return 0;
-    }
-    String apkUpdate(String current)throws Exception{
-        String latest=current;
-        JSONArray releases=new JSONArray(api(API+"-launcher/releases?per_page=50"));
-        for(int i=0;i<releases.length();i++){
-            JSONObject r=releases.getJSONObject(i);
-            String tag=r.getString("tag_name");
-            if(r.optBoolean("draft")||r.optBoolean("prerelease")||!tag.matches("android-v[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}"))continue;
-            for(int j=0;j<r.getJSONArray("assets").length();j++){
-                String asset=r.getJSONArray("assets").getJSONObject(j).getString("name");
-                if(asset.endsWith(".apk")&&compare(tag.substring(9),latest)>0)latest=tag.substring(9);
-            }
-        }
-        return latest.equals(current)?"":latest;
     }
     JSONObject get(String id){return builds.get(id);}
     JSONObject find(String hash){
