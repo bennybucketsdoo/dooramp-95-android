@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+# Preserve the exact game bytes listed in assets/catalog.json across Windows clones.
+assets/games/*.html -text

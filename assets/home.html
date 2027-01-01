@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#030b20">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Dooramp ’95</title>
+<link rel="stylesheet" href="home.css">
+<script src="home.js" defer></script>
+</head>
+<body>
+<main id="home">
+  <div class="art">
+    <img id="cover" src="art/fallback.webp" alt="">
+    <img class="mast" src="art/mast.png" alt="Dooramp ’95 • National Dooramp League">
+  </div>
+  <nav aria-label="Game launcher">
+    <button id="pick" aria-label="Choose a game version"><strong id="picked">Choose a version</strong><span id="channel"></span></button>
+    <button id="play" disabled><span></span><img src="art/play.png" alt="Play"></button>
+    <button id="versions" class="sub"><img src="art/versions.png" alt="Versions"></button>
+    <button id="settings" class="sub"><img src="art/settings.png" alt="Settings"><i id="badge" hidden></i></button>
+  </nav>
+  <aside>
+    <header><img src="art/news.png" alt="What's new"></header>
+    <div class="news">
+      <div class="row"><strong id="latest"></strong><time id="date"></time></div>
+      <article><h2 id="headline"></h2><p id="summary"></p></article>
+      <button id="notes" class="bevel"><img src="art/notes.png" alt="Release notes"><span class="arrow"></span></button>
+    </div>
+  </aside>
+  <footer><span id="ready"></span><button id="count"></button></footer>
+</main>
+
+<section id="panel" hidden>
+  <header><h1 id="heading" tabindex="-1"></h1><button id="back" aria-label="Back">×</button></header>
+  <div id="library" hidden>
+    <div class="tabs">
+      <button id="all">All builds</button>
+      <button id="installed">Installed</button>
+    </div>
+    <div id="list" aria-label="Game versions"></div>
+  </div>
+  <div id="detail" hidden>
+    <div class="release">
+      <div class="row"><h2 id="current"></h2><span id="kind"></span></div>
+      <p id="meta"></p>
+      <p id="inputHint" class="notice" hidden></p>
+      <div id="changes" tabindex="0"></div>
+    </div>
+    <div class="controls">
+      <small id="progress" role="status" hidden></small>
+      <div class="row">
+        <button id="manage" class="bevel"></button>
+        <button id="choose" class="gold">Select version</button>
+      </div>
+    </div>
+  </div>
+  <div id="options" hidden>
+    <div class="options">
+      <h2>Games</h2>
+      <label>Show development builds<input type="checkbox" id="dev"></label>
+      <label>Share game settings across builds<input type="checkbox" id="shared"></label>
+      <p>Compatible versions can reuse your controls, keybinds and sound settings.</p>
+      <button class="bevel" id="reset">Reset game settings</button>
+      <h2>Updates</h2>
+      <label>Auto-download new games<input type="checkbox" id="auto"></label>
+      <p id="status" role="status"></p>
+      <button class="bevel" id="check">Check now</button>
+      <button id="update" class="gold" hidden></button>
+      <p>For private launcher updates, open the new APK shared with you. Keep this app installed to retain your saves.</p>
+      <small id="appVersion"></small>
+    </div>
+  </div>
+</section>
+<div id="message" hidden role="status"></div>
+</body>
+</html>
